@@ -1,0 +1,8 @@
+/* Clickable cards lift their shadow on hover; Mantine has no prop for it. */
+.card {
+  transition: box-shadow 0.2s;
+}
+
+.card:hover {
+  box-shadow: var(--mantine-shadow-md);
+}

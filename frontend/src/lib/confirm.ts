@@ -11,6 +11,7 @@ export function confirmAction(message: string, onConfirm: () => void) {
       cancel: i18n.t('common.cancel'),
     },
     confirmProps: { color: 'red' },
+    withCloseButton: false,
     onConfirm,
   });
 }

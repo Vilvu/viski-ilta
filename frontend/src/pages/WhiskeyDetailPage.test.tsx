@@ -114,8 +114,8 @@ describe('WhiskeyDetailPage score selector', () => {
 
     const zeroButton = screen.getByRole('button', { name: '0' });
     const tenButton = screen.getByRole('button', { name: '10' });
-    expect(zeroButton.className).not.toMatch(/selected/);
-    expect(tenButton.className).not.toMatch(/selected/);
+    expect(zeroButton).toHaveAttribute('aria-pressed', 'false');
+    expect(tenButton).toHaveAttribute('aria-pressed', 'false');
 
     const submitButton = screen.getByRole('button', { name: /submit rating/i });
     expect(submitButton).toBeDisabled();
@@ -201,6 +201,6 @@ describe('WhiskeyDetailPage score selector', () => {
     await user.click(screen.getByRole('button', { name: /^edit$/i }));
 
     const sevenButton = screen.getByRole('button', { name: '7' });
-    expect(sevenButton.className).toMatch(/selected/);
+    expect(sevenButton).toHaveAttribute('aria-pressed', 'true');
   });
 });

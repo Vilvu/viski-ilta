@@ -1,10 +1,22 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import {
+  Button,
+  Card,
+  Group,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useEvents, useCreateEvent } from '@/hooks/useEvents';
 import { useAuth } from '@/hooks/useAuth';
 import type { CreateEventInput } from '@/api/events';
-import styles from './EventsPage.module.css';
+import hover from '@/components/hoverCard.module.css';
 
 export default function EventsPage() {
   const { t, i18n } = useTranslation();
@@ -31,42 +43,55 @@ export default function EventsPage() {
   };
 
   if (isLoading)
-    return <div className={styles.loading}>{t('common.loading')}</div>;
+    return (
+      <Text ta="center" c="dimmed" py="xl">
+        {t('common.loading')}
+      </Text>
+    );
   if (error)
-    return <div className={styles.error}>{t('events.loadFailed')}</div>;
+    return (
+      <Text ta="center" c="red" py="xl">
+        {t('events.loadFailed')}
+      </Text>
+    );
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1>{t('events.title')}</h1>
+    <Stack gap="xl">
+      <Group justify="space-between">
+        <Title order={1}>{t('events.title')}</Title>
         {isTaster && (
-          <button
-            className={styles.addBtn}
+          <Button
+            w={{ base: '100%', sm: 'auto' }}
             onClick={() => setShowForm(!showForm)}
           >
             {showForm ? t('common.cancel') : `+ ${t('events.addEvent')}`}
-          </button>
+          </Button>
         )}
-      </div>
+      </Group>
 
       {showForm && (
-        <form className={styles.form} onSubmit={handleSubmit}>
-          <h2>{t('events.newEvent')}</h2>
-          <div className={styles.formGroup}>
-            <label htmlFor="name">{t('events.eventName')} *</label>
-            <input
+        <Paper
+          component="form"
+          withBorder
+          shadow="sm"
+          p="lg"
+          onSubmit={handleSubmit}
+        >
+          <Stack gap="md">
+            <Title order={2} ff="text">
+              {t('events.newEvent')}
+            </Title>
+            <TextInput
               id="name"
-              type="text"
+              label={t('events.eventName')}
               required
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               placeholder={t('events.placeholders.eventName')}
             />
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="description">{t('events.description')}</label>
-            <textarea
+            <Textarea
               id="description"
+              label={t('events.description')}
               value={form.description}
               onChange={(e) =>
                 setForm((f) => ({ ...f, description: e.target.value }))
@@ -74,91 +99,90 @@ export default function EventsPage() {
               placeholder={t('events.placeholders.description')}
               rows={3}
             />
-          </div>
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label htmlFor="date">{t('events.date')} *</label>
-              <input
+            <SimpleGrid cols={{ base: 1, sm: 2 }}>
+              <TextInput
                 id="date"
                 type="date"
+                label={t('events.date')}
                 required
                 value={form.date}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, date: e.target.value }))
                 }
               />
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="location">{t('events.location')}</label>
-              <input
+              <TextInput
                 id="location"
-                type="text"
+                label={t('events.location')}
                 value={form.location}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, location: e.target.value }))
                 }
                 placeholder={t('events.placeholders.location')}
               />
-            </div>
-          </div>
-          <div className={styles.formActions}>
-            <button
-              type="submit"
-              className={styles.submitBtn}
-              disabled={createEvent.isPending}
-            >
-              {createEvent.isPending
-                ? t('common.creating')
-                : t('events.createEvent')}
-            </button>
-          </div>
-        </form>
+            </SimpleGrid>
+            <Group justify="flex-end">
+              <Button type="submit" disabled={createEvent.isPending}>
+                {createEvent.isPending
+                  ? t('common.creating')
+                  : t('events.createEvent')}
+              </Button>
+            </Group>
+          </Stack>
+        </Paper>
       )}
 
       {events?.length === 0 ? (
-        <div className={styles.empty}>
-          <p>
-            {isTaster
-              ? t('events.emptyMessage')
-              : t('events.emptyTasterMessage')}
-          </p>
-        </div>
+        <Text ta="center" c="dimmed" py="xl">
+          {isTaster ? t('events.emptyMessage') : t('events.emptyTasterMessage')}
+        </Text>
       ) : (
-        <div className={styles.grid}>
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
           {events?.map((event) => (
-            <div key={event.id} className={styles.card}>
-              <Link to={`/events/${event.id}`} className={styles.cardLink}>
-                <h2 className={styles.cardTitle}>{event.name}</h2>
-                <p className={styles.cardMeta}>
-                  📅{' '}
-                  {new Date(event.date).toLocaleDateString(
-                    i18n.language === 'fi' ? 'fi-FI' : 'en-GB',
-                    {
-                      dateStyle: 'long',
-                    },
-                  )}
-                </p>
-                {event.location && (
-                  <p className={styles.cardMeta}>📍 {event.location}</p>
+            <Card
+              key={event.id}
+              component={Link}
+              to={`/events/${event.id}`}
+              className={hover.card}
+              withBorder
+              shadow="sm"
+              padding="lg"
+            >
+              <Title order={2} fz="1.25rem" mb="xs">
+                {event.name}
+              </Title>
+              <Text c="dimmed" fz="0.9rem">
+                📅{' '}
+                {new Date(event.date).toLocaleDateString(
+                  i18n.language === 'fi' ? 'fi-FI' : 'en-GB',
+                  {
+                    dateStyle: 'long',
+                  },
                 )}
-                {event.description && (
-                  <p className={styles.cardDescription}>{event.description}</p>
-                )}
-                <p className={styles.cardCount}>
-                  🥃{' '}
-                  {t('events.whiskeyCount', {
-                    count: event.whiskeyCount,
-                    defaultValue:
-                      event.whiskeyCount === 1
-                        ? `${event.whiskeyCount} ${t('events.whiskeyCount_one')}`
-                        : `${event.whiskeyCount} ${t('events.whiskeyCount_other')}`,
-                  })}
-                </p>
-              </Link>
-            </div>
+              </Text>
+              {event.location && (
+                <Text c="dimmed" fz="0.9rem">
+                  📍 {event.location}
+                </Text>
+              )}
+              {event.description && (
+                <Text c="dimmed" fz="0.9rem" mt="xs">
+                  {event.description}
+                </Text>
+              )}
+              <Text c="gold.5" fz="0.9rem" fw={600} mt="sm">
+                🥃{' '}
+                {t('events.whiskeyCount', {
+                  count: event.whiskeyCount,
+                  defaultValue:
+                    event.whiskeyCount === 1
+                      ? `${event.whiskeyCount} ${t('events.whiskeyCount_one')}`
+                      : `${event.whiskeyCount} ${t('events.whiskeyCount_other')}`,
+                })}
+              </Text>
+            </Card>
           ))}
-        </div>
+        </SimpleGrid>
       )}
-    </div>
+    </Stack>
   );
 }

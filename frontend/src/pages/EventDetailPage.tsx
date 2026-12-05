@@ -1,6 +1,23 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import {
+  Anchor,
+  Box,
+  Breadcrumbs,
+  Button,
+  Card,
+  Divider,
+  Group,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { useEvent } from '@/hooks/useEvents';
 import {
   useWhiskeys,
@@ -15,7 +32,10 @@ import type { RecognizedWhiskey } from '@/types';
 import { mergeRecognized } from '@/lib/recognize';
 import WhiskeyImageField from '@/components/WhiskeyImageField';
 import WhiskeyPhoto from '@/components/WhiskeyPhoto';
-import styles from './EventDetailPage.module.css';
+import WhiskeyFields from '@/components/WhiskeyFields';
+import RatingBadge from '@/components/RatingBadge';
+import { confirmAction } from '@/lib/confirm';
+import hover from '@/components/hoverCard.module.css';
 
 export default function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -64,7 +84,10 @@ export default function EventDetailPage() {
           image: pendingImage,
         });
       } catch {
-        alert(t('whiskeyForm.uploadFailed'));
+        notifications.show({
+          color: 'red',
+          message: t('whiskeyForm.uploadFailed'),
+        });
       }
     }
     setPendingImage(null);
@@ -99,12 +122,15 @@ export default function EventDetailPage() {
     return false;
   };
 
-  const handleDeleteEvent = async () => {
+  const handleDeleteEvent = () => {
     if (!eventId || !event) return;
-    if (confirm(t('eventDetail.confirmDelete', { name: event.name }))) {
-      await deleteEvent.mutateAsync(eventId);
-      navigate('/');
-    }
+    confirmAction(
+      t('eventDetail.confirmDelete', { name: event.name }),
+      async () => {
+        await deleteEvent.mutateAsync(eventId);
+        navigate('/');
+      },
+    );
   };
 
   const handleEventEditSubmit = async (e: React.FormEvent) => {
@@ -133,20 +159,33 @@ export default function EventDetailPage() {
   };
 
   if (eventLoading)
-    return <div className={styles.loading}>{t('common.loading')}</div>;
+    return (
+      <Text ta="center" c="dimmed" py="xl">
+        {t('common.loading')}
+      </Text>
+    );
   if (!event)
-    return <div className={styles.error}>{t('eventDetail.notFound')}</div>;
+    return (
+      <Text ta="center" c="red" py="xl">
+        {t('eventDetail.notFound')}
+      </Text>
+    );
 
   return (
-    <div className={styles.page}>
-      <div className={styles.breadcrumb}>
-        <Link to="/">{t('eventDetail.breadcrumb')}</Link> / {event.name}
-      </div>
+    <Stack gap="lg">
+      <Breadcrumbs separator="/" fz="0.9rem">
+        <Anchor component={Link} to="/" fz="0.9rem">
+          {t('eventDetail.breadcrumb')}
+        </Anchor>
+        <Text c="dimmed" fz="0.9rem">
+          {event.name}
+        </Text>
+      </Breadcrumbs>
 
-      <div className={styles.eventHeader}>
-        <div>
-          <h1>{event.name}</h1>
-          <p className={styles.meta}>
+      <Group justify="space-between" align="flex-start">
+        <Box>
+          <Title order={1}>{event.name}</Title>
+          <Text c="dimmed" mt="xs">
             📅{' '}
             {new Date(event.date).toLocaleDateString(
               i18n.language === 'fi' ? 'fi-FI' : 'en-GB',
@@ -155,154 +194,100 @@ export default function EventDetailPage() {
               },
             )}
             {event.location && ` · 📍 ${event.location}`}
-          </p>
+          </Text>
           {event.description && (
-            <p className={styles.description}>{event.description}</p>
+            <Text c="dimmed" mt="xs">
+              {event.description}
+            </Text>
           )}
-        </div>
-        <div className={styles.headerActions}>
+        </Box>
+        <Group gap="xs" w={{ base: '100%', sm: 'auto' }}>
           {showEventEditForm && canDeleteEvent() && (
-            <button
-              className={styles.deleteEventBtn}
+            <Button
+              flex={{ base: 1, sm: 'none' }}
+              variant="outline"
+              color="red"
               onClick={handleDeleteEvent}
               disabled={deleteEvent.isPending}
             >
               {deleteEvent.isPending
                 ? t('common.deleting')
                 : t('eventDetail.deleteEvent')}
-            </button>
+            </Button>
           )}
           {!showEventEditForm && canEditEvent() && (
-            <button className={styles.editBtn} onClick={startEditEvent}>
+            <Button
+              flex={{ base: 1, sm: 'none' }}
+              variant="outline"
+              onClick={startEditEvent}
+            >
               {t('eventDetail.editEvent')}
-            </button>
+            </Button>
           )}
           {isTaster && (
-            <button
-              className={styles.addBtn}
+            <Button
+              flex={{ base: 1, sm: 'none' }}
               onClick={() => {
                 setShowForm(!showForm);
                 setPendingImage(null);
               }}
             >
               {showForm ? t('common.cancel') : t('eventDetail.addWhiskey')}
-            </button>
+            </Button>
           )}
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       {showForm && (
-        <form className={styles.form} onSubmit={handleSubmit}>
-          <h2>{t('eventDetail.addWhiskey')}</h2>
-          <WhiskeyImageField
-            pendingImage={pendingImage}
-            onPendingImageChange={setPendingImage}
-            onRecognized={handleRecognized}
-          />
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label>{t('eventDetail.formLabels.name')} *</label>
-              <input
-                type="text"
-                required
-                value={form.name}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, name: e.target.value }))
-                }
-                placeholder={t('eventDetail.placeholders.whiskeyName')}
-              />
-            </div>
-            <div className={styles.formGroup}>
-              <label>{t('eventDetail.formLabels.distillery')}</label>
-              <input
-                type="text"
-                value={form.distillery}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, distillery: e.target.value }))
-                }
-                placeholder={t('eventDetail.placeholders.distillery')}
-              />
-            </div>
-          </div>
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label>{t('eventDetail.formLabels.region')}</label>
-              <input
-                type="text"
-                value={form.region}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, region: e.target.value }))
-                }
-                placeholder={t('eventDetail.placeholders.region')}
-              />
-            </div>
-            <div className={styles.formGroup}>
-              <label>{t('eventDetail.formLabels.age')}</label>
-              <input
-                type="number"
-                min="1"
-                max="100"
-                value={form.age ?? ''}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    age: e.target.value ? Number(e.target.value) : undefined,
-                  }))
-                }
-              />
-            </div>
-            <div className={styles.formGroup}>
-              <label>{t('eventDetail.formLabels.abv')}</label>
-              <input
-                type="number"
-                min="1"
-                max="100"
-                step="0.1"
-                value={form.abv ?? ''}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    abv: e.target.value ? Number(e.target.value) : undefined,
-                  }))
-                }
-              />
-            </div>
-          </div>
-          <div className={styles.formGroup}>
-            <label>{t('eventDetail.formLabels.description')}</label>
-            <textarea
-              value={form.description}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, description: e.target.value }))
-              }
-              rows={2}
-              placeholder={t('eventDetail.placeholders.tastingNotes')}
+        <Paper
+          component="form"
+          withBorder
+          shadow="sm"
+          p="lg"
+          onSubmit={handleSubmit}
+        >
+          <Stack gap="md">
+            <Title order={2} ff="text">
+              {t('eventDetail.addWhiskey')}
+            </Title>
+            <WhiskeyImageField
+              pendingImage={pendingImage}
+              onPendingImageChange={setPendingImage}
+              onRecognized={handleRecognized}
             />
-          </div>
-          <div className={styles.formActions}>
-            <button
-              type="submit"
-              className={styles.submitBtn}
-              disabled={addWhiskey.isPending || uploadImage.isPending}
-            >
-              {addWhiskey.isPending || uploadImage.isPending
-                ? t('common.adding')
-                : t('eventDetail.addWhiskey')}
-            </button>
-          </div>
-        </form>
+            <WhiskeyFields
+              form={form}
+              onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+            />
+            <Group justify="flex-end">
+              <Button
+                type="submit"
+                disabled={addWhiskey.isPending || uploadImage.isPending}
+              >
+                {addWhiskey.isPending || uploadImage.isPending
+                  ? t('common.adding')
+                  : t('eventDetail.addWhiskey')}
+              </Button>
+            </Group>
+          </Stack>
+        </Paper>
       )}
 
       {showEventEditForm && (
-        <form className={styles.form} onSubmit={handleEventEditSubmit}>
-          <h2>{t('eventDetail.editEvent')}</h2>
-          <div className={styles.formGroup}>
-            <label htmlFor="edit-name">
-              {t('eventDetail.formLabels.eventName')} *
-            </label>
-            <input
+        <Paper
+          component="form"
+          withBorder
+          shadow="sm"
+          p="lg"
+          onSubmit={handleEventEditSubmit}
+        >
+          <Stack gap="md">
+            <Title order={2} ff="text">
+              {t('eventDetail.editEvent')}
+            </Title>
+            <TextInput
               id="edit-name"
-              type="text"
+              label={t('eventDetail.formLabels.eventName')}
               required
               value={eventEditForm.name}
               onChange={(e) =>
@@ -310,13 +295,9 @@ export default function EventDetailPage() {
               }
               placeholder={t('eventDetail.placeholders.eventName')}
             />
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="edit-description">
-              {t('eventDetail.formLabels.description')}
-            </label>
-            <textarea
+            <Textarea
               id="edit-description"
+              label={t('eventDetail.formLabels.description')}
               value={eventEditForm.description}
               onChange={(e) =>
                 setEventEditForm((f) => ({ ...f, description: e.target.value }))
@@ -324,164 +305,121 @@ export default function EventDetailPage() {
               placeholder={t('eventDetail.placeholders.eventDescription')}
               rows={3}
             />
-          </div>
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label htmlFor="edit-date">
-                {t('eventDetail.formLabels.date')} *
-              </label>
-              <input
+            <SimpleGrid cols={{ base: 1, sm: 2 }}>
+              <TextInput
                 id="edit-date"
                 type="date"
+                label={t('eventDetail.formLabels.date')}
                 required
                 value={eventEditForm.date}
                 onChange={(e) =>
                   setEventEditForm((f) => ({ ...f, date: e.target.value }))
                 }
               />
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="edit-location">
-                {t('eventDetail.formLabels.location')}
-              </label>
-              <input
+              <TextInput
                 id="edit-location"
-                type="text"
+                label={t('eventDetail.formLabels.location')}
                 value={eventEditForm.location}
                 onChange={(e) =>
                   setEventEditForm((f) => ({ ...f, location: e.target.value }))
                 }
                 placeholder={t('eventDetail.placeholders.location')}
               />
-            </div>
-          </div>
-          <div className={styles.formActions}>
-            <button
-              type="button"
-              className={styles.cancelBtn}
-              onClick={() => setShowEventEditForm(false)}
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              className={styles.submitBtn}
-              disabled={updateEvent.isPending}
-            >
-              {updateEvent.isPending
-                ? t('common.saving')
-                : t('eventDetail.submitEvent')}
-            </button>
-          </div>
-        </form>
+            </SimpleGrid>
+            <Group justify="flex-end">
+              <Button
+                variant="default"
+                onClick={() => setShowEventEditForm(false)}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" disabled={updateEvent.isPending}>
+                {updateEvent.isPending
+                  ? t('common.saving')
+                  : t('eventDetail.submitEvent')}
+              </Button>
+            </Group>
+          </Stack>
+        </Paper>
       )}
 
-      <h2 className={styles.sectionTitle}>
-        {t('eventDetail.whiskeyCount', { count: whiskeys?.length ?? 0 })}
-      </h2>
+      <Box>
+        <Title order={2} fz="1.25rem" mb="xs">
+          {t('eventDetail.whiskeyCount', { count: whiskeys?.length ?? 0 })}
+        </Title>
+        <Divider size="sm" />
+      </Box>
 
       {whiskeysLoading ? (
-        <div className={styles.loading}>{t('common.loading')}</div>
+        <Text ta="center" c="dimmed" py="xl">
+          {t('common.loading')}
+        </Text>
       ) : whiskeys?.length === 0 ? (
-        <div className={styles.empty}>{t('eventDetail.emptyMessage')}</div>
+        <Text ta="center" c="dimmed" py="xl">
+          {t('eventDetail.emptyMessage')}
+        </Text>
       ) : (
-        <div className={styles.list}>
-          {whiskeys?.map((whiskey) => (
-            <div key={whiskey.id} className={styles.whiskeyCard}>
-              {isTaster ? (
-                <Link
-                  to={`/events/${eventId}/whiskeys/${whiskey.id}`}
-                  className={styles.whiskeyLink}
-                >
-                  <div className={styles.whiskeyMain}>
-                    <WhiskeyPhoto whiskey={whiskey} />
-                    <div className={styles.whiskeyInfo}>
-                      <h3>{whiskey.name}</h3>
-                      <p className={styles.whiskeyMeta}>
-                        {[
-                          whiskey.distillery,
-                          whiskey.region,
-                          whiskey.age ? `${whiskey.age}yr` : null,
-                          whiskey.abv ? `${whiskey.abv}%` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    </div>
-                  </div>
-                  <div className={styles.ratings}>
-                    {whiskey.userRating !== undefined && (
-                      <div
-                        className={styles.ratingBadge + ' ' + styles.userRating}
-                      >
-                        <span className={styles.ratingLabel}>
-                          {t('eventDetail.ratingLabels.you')}
-                        </span>
-                        <span className={styles.ratingValue}>
-                          {whiskey.userRating}
-                        </span>
-                      </div>
-                    )}
-                    <div className={styles.ratingBadge}>
-                      <span className={styles.ratingLabel}>
-                        {t('eventDetail.ratingLabels.avg')}
-                      </span>
-                      <span className={styles.ratingValue}>
-                        {whiskey.ratingCount > 0
-                          ? whiskey.averageRating.toFixed(1)
-                          : '—'}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              ) : (
-                <div className={styles.whiskeyLink}>
-                  <div className={styles.whiskeyMain}>
-                    <WhiskeyPhoto whiskey={whiskey} />
-                    <div className={styles.whiskeyInfo}>
-                      <h3>{whiskey.name}</h3>
-                      <p className={styles.whiskeyMeta}>
-                        {[
-                          whiskey.distillery,
-                          whiskey.region,
-                          whiskey.age ? `${whiskey.age}yr` : null,
-                          whiskey.abv ? `${whiskey.abv}%` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    </div>
-                  </div>
-                  <div className={styles.ratings}>
-                    {whiskey.userRating !== undefined && (
-                      <div
-                        className={styles.ratingBadge + ' ' + styles.userRating}
-                      >
-                        <span className={styles.ratingLabel}>
-                          {t('eventDetail.ratingLabels.you')}
-                        </span>
-                        <span className={styles.ratingValue}>
-                          {whiskey.userRating}
-                        </span>
-                      </div>
-                    )}
-                    <div className={styles.ratingBadge}>
-                      <span className={styles.ratingLabel}>
-                        {t('eventDetail.ratingLabels.avg')}
-                      </span>
-                      <span className={styles.ratingValue}>
-                        {whiskey.ratingCount > 0
-                          ? whiskey.averageRating.toFixed(1)
-                          : '—'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        <Stack gap="sm">
+          {whiskeys?.map((whiskey) => {
+            const row = (
+              <Group justify="space-between" wrap="nowrap">
+                <Group wrap="nowrap" gap="sm" miw={0}>
+                  <WhiskeyPhoto whiskey={whiskey} />
+                  <Box miw={0}>
+                    <Title order={3} ff="text" fz="1.1rem">
+                      {whiskey.name}
+                    </Title>
+                    <Text c="dimmed" fz="0.85rem">
+                      {[
+                        whiskey.distillery,
+                        whiskey.region,
+                        whiskey.age ? `${whiskey.age}yr` : null,
+                        whiskey.abv ? `${whiskey.abv}%` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  </Box>
+                </Group>
+                <Group gap="xs" wrap="nowrap">
+                  {whiskey.userRating !== undefined && (
+                    <RatingBadge
+                      label={t('eventDetail.ratingLabels.you')}
+                      value={whiskey.userRating}
+                      highlight
+                    />
+                  )}
+                  <RatingBadge
+                    label={t('eventDetail.ratingLabels.avg')}
+                    value={
+                      whiskey.ratingCount > 0
+                        ? whiskey.averageRating.toFixed(1)
+                        : '—'
+                    }
+                  />
+                </Group>
+              </Group>
+            );
+            // Only tasters can open a whiskey to rate it.
+            return isTaster ? (
+              <Card
+                key={whiskey.id}
+                component={Link}
+                to={`/events/${eventId}/whiskeys/${whiskey.id}`}
+                className={hover.card}
+                withBorder
+                shadow="sm"
+              >
+                {row}
+              </Card>
+            ) : (
+              <Card key={whiskey.id} withBorder shadow="sm">
+                {row}
+              </Card>
+            );
+          })}
+        </Stack>
       )}
-    </div>
+    </Stack>
   );
 }

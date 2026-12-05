@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { Box, Button, Card, Group, Stack, Text, Title } from '@mantine/core';
 import { useAllWhiskeys } from '@/hooks/useWhiskeys';
 import { useAuth } from '@/hooks/useAuth';
 import WhiskeyPhoto from '@/components/WhiskeyPhoto';
-
-import styles from './RankingPage.module.css';
+import RatingBadge from '@/components/RatingBadge';
+import hover from '@/components/hoverCard.module.css';
 
 const PAGE_SIZE = 50;
 
@@ -33,30 +34,52 @@ export default function RankingPage() {
   };
 
   if (isLoading)
-    return <div className={styles.loading}>{t('common.loading')}</div>;
+    return (
+      <Text ta="center" c="dimmed" py="xl">
+        {t('common.loading')}
+      </Text>
+    );
   if (error)
-    return <div className={styles.error}>{t('ranking.loadFailed')}</div>;
+    return (
+      <Text ta="center" c="red" py="xl">
+        {t('ranking.loadFailed')}
+      </Text>
+    );
 
   return (
-    <div className={styles.page}>
-      <h1 className={styles.title}>{t('ranking.title')}</h1>
-      <p className={styles.subtitle}>{t('ranking.subtitle')}</p>
+    <Box maw={800} mx="auto" py="lg">
+      <Title order={1} ta="center" mb="xs">
+        {t('ranking.title')}
+      </Title>
+      <Text ta="center" c="dimmed" mb="xl">
+        {t('ranking.subtitle')}
+      </Text>
 
       {whiskeys?.length === 0 ? (
-        <div className={styles.empty}>{t('ranking.emptyMessage')}</div>
+        <Text ta="center" c="dimmed" py="xl">
+          {t('ranking.emptyMessage')}
+        </Text>
       ) : (
         <>
-          <div className={styles.list}>
+          <Stack gap="md">
             {whiskeys?.map((whiskey, index) => {
-              const CardContent = (
-                <>
-                  <div className={styles.rankNumber}>
+              const row = (
+                <Group wrap="nowrap" gap="sm">
+                  <Text
+                    fz="1.5rem"
+                    fw={700}
+                    c="whisky.6"
+                    miw="2rem"
+                    ta="center"
+                  >
                     {pageIndex * PAGE_SIZE + index + 1}
-                  </div>
+                  </Text>
                   <WhiskeyPhoto whiskey={whiskey} />
-                  <div className={styles.whiskeyInfo}>
-                    <h3>{whiskey.name}</h3>
-                    <p className={styles.whiskeyMeta}>
+                  <Box flex={1} miw={0} style={{ overflowWrap: 'anywhere' }}>
+                    <Title order={3} ff="text" fz="1.1rem">
+                      {whiskey.name}
+                    </Title>
+                    <Text c="dimmed" fz="0.85rem">
                       {[
                         whiskey.distillery,
                         whiskey.region,
@@ -65,65 +88,62 @@ export default function RankingPage() {
                       ]
                         .filter(Boolean)
                         .join(' · ')}
-                    </p>
+                    </Text>
                     {/* Under the details rather than the score, so the score
                         column stays narrow on phones. */}
-                    <p className={styles.ratingCount}>
+                    <Text c="dimmed" fz="0.8rem">
                       {t('ranking.ratingCount', {
                         count: whiskey.globalRatingCount,
                       })}
-                    </p>
-                  </div>
-                  <div className={styles.ratingBadge}>
-                    <span className={styles.ratingLabel}>
-                      {t('ranking.avgBadge')}
-                    </span>
-                    <span className={styles.ratingValue}>
-                      {whiskey.globalRatingCount > 0
+                    </Text>
+                  </Box>
+                  <RatingBadge
+                    label={t('ranking.avgBadge')}
+                    value={
+                      whiskey.globalRatingCount > 0
                         ? whiskey.globalAverageRating.toFixed(1)
-                        : '—'}
-                    </span>
-                  </div>
-                </>
+                        : '—'
+                    }
+                  />
+                </Group>
               );
 
+              // Only tasters can open a whiskey's detail page.
               return isTaster ? (
-                <Link
+                <Card
                   key={whiskey.id}
+                  component={Link}
                   to={`/whiskeys/${whiskey.id}`}
-                  className={`${styles.whiskeyCard} ${styles.whiskeyCardLink}`}
+                  className={hover.card}
+                  withBorder
+                  shadow="sm"
                 >
-                  {CardContent}
-                </Link>
+                  {row}
+                </Card>
               ) : (
-                <div key={whiskey.id} className={styles.whiskeyCard}>
-                  {CardContent}
-                </div>
+                <Card key={whiskey.id} withBorder shadow="sm">
+                  {row}
+                </Card>
               );
             })}
-          </div>
+          </Stack>
 
-          <div className={styles.pagination}>
-            <button
-              onClick={handlePrevPage}
-              disabled={pageIndex === 0}
-              className={styles.paginationBtn}
-            >
+          <Group justify="center" mt="xl">
+            <Button onClick={handlePrevPage} disabled={pageIndex === 0}>
               {t('common.previous')}
-            </button>
-            <span className={styles.pageInfo}>
+            </Button>
+            <Text fw={600}>
               {t('ranking.pageInfo', { page: pageIndex + 1 })}
-            </span>
-            <button
+            </Text>
+            <Button
               onClick={handleNextPage}
               disabled={!whiskeys || whiskeys.length < PAGE_SIZE}
-              className={styles.paginationBtn}
             >
               {t('common.next')}
-            </button>
-          </div>
+            </Button>
+          </Group>
         </>
       )}
-    </div>
+    </Box>
   );
 }

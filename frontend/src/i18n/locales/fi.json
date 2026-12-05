@@ -148,7 +148,8 @@
     "confirmDelete": "Oletko varma, että haluat poistaa tämän viskin?",
     "years": "vuotta",
     "abv": "% ABV",
-    "notFound": "Viskiä ei löytynyt"
+    "notFound": "Viskiä ei löytynyt",
+    "cannotDeleteLinked": "Viski on liitetty tapahtumaan, eikä sitä voi poistaa."
   },
   "ranking": {
     "title": "Tilastot",

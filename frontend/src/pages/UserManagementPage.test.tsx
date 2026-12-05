@@ -78,6 +78,11 @@ async function rowFor(name: string) {
   return cell.closest('tr') as HTMLElement;
 }
 
+const confirmDialog = () =>
+  userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+const cancelDialog = () =>
+  userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
 async function removeButtonFor(name: string) {
   // Wait for useAuth to resolve so the self-row guard is in effect.
   await waitFor(() =>
@@ -102,12 +107,13 @@ describe('UserManagementPage — account column', () => {
 
 describe('UserManagementPage — removing users', () => {
   it('removes a user after confirmation and refreshes the list', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderWithProviders(<UserManagementPage />, { route: '/admin/users' });
 
     await userEvent.click(await removeButtonFor('Alice'));
 
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('Alice'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Remove Alice from');
+    expect(deletedIds).toEqual([]);
+    await confirmDialog();
     await waitFor(() =>
       expect(screen.queryByText('Alice')).not.toBeInTheDocument(),
     );
@@ -115,11 +121,12 @@ describe('UserManagementPage — removing users', () => {
   });
 
   it('does nothing when the confirmation is cancelled', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderWithProviders(<UserManagementPage />, { route: '/admin/users' });
 
     await userEvent.click(await removeButtonFor('Alice'));
+    await cancelDialog();
 
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(deletedIds).toEqual([]);
     expect(screen.getByText('Alice')).toBeInTheDocument();
   });
@@ -133,8 +140,6 @@ describe('UserManagementPage — removing users', () => {
   });
 
   it('shows the server error message when removal fails', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     server.use(
       http.delete('/api/users/:id', () =>
         HttpResponse.json(
@@ -146,16 +151,14 @@ describe('UserManagementPage — removing users', () => {
     renderWithProviders(<UserManagementPage />, { route: '/admin/users' });
 
     await userEvent.click(await removeButtonFor('Alice'));
+    await confirmDialog();
 
-    await waitFor(() =>
-      expect(alertSpy).toHaveBeenCalledWith('User not found'),
-    );
+    expect(await screen.findByText('User not found')).toBeInTheDocument();
   });
 });
 
 describe('UserManagementPage — roles', () => {
   it('changes a role after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     let body: unknown;
     server.use(
       http.put('/api/users/:id/role', async ({ request }) => {
@@ -170,6 +173,11 @@ describe('UserManagementPage — roles', () => {
       within(await rowFor('Alice')).getByRole('combobox'),
       'admin',
     );
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      "Change this user's role to Admin?",
+    );
+    expect(body).toBeUndefined();
+    await confirmDialog();
 
     await waitFor(() => expect(body).toEqual({ role: 'admin' }));
   });
@@ -196,7 +204,6 @@ describe('UserManagementPage — resetting passwords', () => {
   });
 
   it('shows the temporary password once after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     let resetId = '';
     server.use(
       http.post('/api/users/:id/reset-password', ({ params }) => {
@@ -220,8 +227,11 @@ describe('UserManagementPage — resetting passwords', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Reset password for Alice' }),
     );
+    await confirmDialog();
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Temporary password',
+    });
     expect(resetId).toBe('local:abc');
     expect(within(dialog).getByTestId('temporary-password')).toHaveTextContent(
       'Abcd2345efgh',
@@ -239,7 +249,6 @@ describe('UserManagementPage — resetting passwords', () => {
   });
 
   it('does nothing when the confirmation is cancelled', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     let called = false;
     server.use(
       http.post('/api/users/:id/reset-password', () => {
@@ -253,14 +262,13 @@ describe('UserManagementPage — resetting passwords', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Reset password for Alice' }),
     );
+    await cancelDialog();
 
     expect(called).toBe(false);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows the server error when the reset fails', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     server.use(
       http.post('/api/users/:id/reset-password', () =>
         HttpResponse.json(
@@ -275,11 +283,12 @@ describe('UserManagementPage — resetting passwords', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Reset password for Alice' }),
     );
+    await confirmDialog();
 
-    await waitFor(() =>
-      expect(alertSpy).toHaveBeenCalledWith(
+    expect(
+      await screen.findByText(
         'No username/password account found for this user',
       ),
-    );
+    ).toBeInTheDocument();
   });
 });

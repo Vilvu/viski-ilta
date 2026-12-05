@@ -1,5 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  Box,
+  Button,
+  Group,
+  NativeSelect,
+  Paper,
+  Table,
+  Text,
+  Title,
+  VisuallyHidden,
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { useAuth } from '@/hooks/useAuth';
 import {
   useAdminUsers,
@@ -9,7 +21,7 @@ import {
 } from '@/hooks/useAdminUsers';
 import TemporaryPasswordModal from '@/components/TemporaryPasswordModal';
 import type { AppRole, TemporaryPassword } from '@/types';
-import styles from './UserManagementPage.module.css';
+import { confirmAction } from '@/lib/confirm';
 
 const ROLE_OPTIONS: AppRole[] = ['anonymous', 'taster', 'admin'];
 
@@ -24,159 +36,182 @@ export default function UserManagementPage() {
     (TemporaryPassword & { userName: string }) | null
   >(null);
 
-  const handleResetPassword = async (id: string, name: string) => {
-    if (!confirm(t('userManagement.confirmResetPassword', { name }))) {
-      return;
-    }
-    try {
-      const result = await resetPassword.mutateAsync(id);
-      setIssued({ ...result, userName: name });
-    } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      alert(
-        e?.response?.data?.message ?? t('userManagement.resetPasswordFailed'),
-      );
-    }
+  // Shows the server's message when it sent one, else the given fallback.
+  const showError = (err: unknown, fallback: string) => {
+    const e = err as { response?: { data?: { message?: string } } };
+    notifications.show({
+      color: 'red',
+      message: e?.response?.data?.message ?? fallback,
+    });
   };
 
-  const handleRemove = async (id: string, name: string) => {
-    if (!confirm(t('userManagement.confirmRemove', { name }))) {
-      return;
-    }
-    try {
-      await deleteUser.mutateAsync(id);
-    } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      alert(e?.response?.data?.message ?? t('userManagement.removeFailed'));
-    }
-  };
+  const handleResetPassword = (id: string, name: string) =>
+    confirmAction(
+      t('userManagement.confirmResetPassword', { name }),
+      async () => {
+        try {
+          const result = await resetPassword.mutateAsync(id);
+          setIssued({ ...result, userName: name });
+        } catch (err) {
+          showError(err, t('userManagement.resetPasswordFailed'));
+        }
+      },
+    );
 
-  const handleRoleChange = async (id: string, role: AppRole) => {
-    if (
-      !confirm(
-        t('userManagement.confirmRoleChange', {
-          role: t(`userManagement.roles.${role}`),
-        }),
-      )
-    ) {
-      return;
-    }
-    try {
-      await setUserRole.mutateAsync({ id, role });
-    } catch (err: unknown) {
-      if (err && typeof err === 'object' && 'response' in err) {
-        const e = err as { response?: { data?: { message?: string } } };
-        alert(e.response?.data?.message ?? t('userManagement.updateFailed'));
-      } else {
-        alert(t('userManagement.updateFailed'));
+  const handleRemove = (id: string, name: string) =>
+    confirmAction(t('userManagement.confirmRemove', { name }), async () => {
+      try {
+        await deleteUser.mutateAsync(id);
+      } catch (err) {
+        showError(err, t('userManagement.removeFailed'));
       }
-    }
-  };
+    });
+
+  const handleRoleChange = (id: string, role: AppRole) =>
+    confirmAction(
+      t('userManagement.confirmRoleChange', {
+        role: t(`userManagement.roles.${role}`),
+      }),
+      async () => {
+        try {
+          await setUserRole.mutateAsync({ id, role });
+        } catch (err) {
+          showError(err, t('userManagement.updateFailed'));
+        }
+      },
+    );
 
   if (isLoading)
-    return <div className={styles.loading}>{t('common.loading')}</div>;
+    return (
+      <Text ta="center" c="dimmed" py="xl">
+        {t('common.loading')}
+      </Text>
+    );
   if (error)
-    return <div className={styles.error}>{t('userManagement.loadFailed')}</div>;
+    return (
+      <Text ta="center" c="red" py="xl">
+        {t('userManagement.loadFailed')}
+      </Text>
+    );
 
   return (
-    <div className={styles.page}>
-      <h1 className={styles.title}>{t('userManagement.title')}</h1>
+    <Box maw={900} mx="auto">
+      <Title order={1} mb="lg">
+        {t('userManagement.title')}
+      </Title>
 
       {users?.length === 0 ? (
-        <div className={styles.empty}>{t('userManagement.emptyMessage')}</div>
+        <Text ta="center" c="dimmed" py="xl">
+          {t('userManagement.emptyMessage')}
+        </Text>
       ) : (
-        <div className={styles.tableWrapper}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>{t('userManagement.columns.email')}</th>
-                <th>{t('userManagement.columns.displayName')}</th>
-                <th>{t('userManagement.columns.role')}</th>
-                <th>
-                  <span className={styles.srOnly}>
-                    {t('userManagement.columns.actions')}
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {users?.map((u) => {
-                const isSelf = u.id === user?.id;
-                return (
-                  <tr key={u.id}>
-                    <td>
-                      {u.authProvider === 'local' && u.username ? (
-                        <>
-                          {u.username}{' '}
-                          <span className={styles.accountType}>
-                            {t('userManagement.usernameAccount')}
-                          </span>
-                        </>
-                      ) : (
-                        u.email
-                      )}
-                    </td>
-                    <td>{u.displayName}</td>
-                    <td>
-                      <select
-                        className={styles.roleSelect}
-                        value={u.role}
-                        disabled={isSelf || setUserRole.isPending}
-                        onChange={(e) =>
-                          handleRoleChange(u.id, e.target.value as AppRole)
-                        }
-                        title={
-                          isSelf
-                            ? t('userManagement.cannotChangeSelf')
-                            : undefined
-                        }
-                      >
-                        {ROLE_OPTIONS.map((role) => (
-                          <option key={role} value={role}>
-                            {t(`userManagement.roles.${role}`)}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className={styles.actions}>
-                      {u.authProvider === 'local' && !isSelf && (
-                        <button
-                          type="button"
-                          className={styles.resetBtn}
-                          disabled={resetPassword.isPending}
-                          onClick={() =>
-                            handleResetPassword(u.id, u.displayName)
+        <Paper withBorder shadow="sm">
+          <Table.ScrollContainer minWidth={600} type="native">
+            <Table
+              verticalSpacing="sm"
+              horizontalSpacing="md"
+              styles={{
+                th: {
+                  textTransform: 'uppercase',
+                  fontSize: '0.8rem',
+                  letterSpacing: '0.03em',
+                  color: 'var(--mantine-color-dimmed)',
+                },
+              }}
+            >
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>{t('userManagement.columns.email')}</Table.Th>
+                  <Table.Th>{t('userManagement.columns.displayName')}</Table.Th>
+                  <Table.Th>{t('userManagement.columns.role')}</Table.Th>
+                  <Table.Th>
+                    <VisuallyHidden>
+                      {t('userManagement.columns.actions')}
+                    </VisuallyHidden>
+                  </Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {users?.map((u) => {
+                  const isSelf = u.id === user?.id;
+                  return (
+                    <Table.Tr key={u.id}>
+                      <Table.Td>
+                        {u.authProvider === 'local' && u.username ? (
+                          <>
+                            {u.username}{' '}
+                            <Text span c="dimmed" fz="0.8rem">
+                              {t('userManagement.usernameAccount')}
+                            </Text>
+                          </>
+                        ) : (
+                          u.email
+                        )}
+                      </Table.Td>
+                      <Table.Td>{u.displayName}</Table.Td>
+                      <Table.Td>
+                        <NativeSelect
+                          aria-label={t('userManagement.columns.role')}
+                          maw={160}
+                          value={u.role}
+                          disabled={isSelf || setUserRole.isPending}
+                          onChange={(e) =>
+                            handleRoleChange(u.id, e.target.value as AppRole)
                           }
-                          aria-label={t('userManagement.resetPasswordFor', {
-                            name: u.displayName,
-                          })}
-                        >
-                          {t('userManagement.resetPassword')}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className={styles.removeBtn}
-                        disabled={isSelf || deleteUser.isPending}
-                        onClick={() => handleRemove(u.id, u.displayName)}
-                        title={
-                          isSelf
-                            ? t('userManagement.cannotRemoveSelf')
-                            : undefined
-                        }
-                        aria-label={t('userManagement.removeUser', {
-                          name: u.displayName,
-                        })}
-                      >
-                        {t('userManagement.remove')}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          title={
+                            isSelf
+                              ? t('userManagement.cannotChangeSelf')
+                              : undefined
+                          }
+                          data={ROLE_OPTIONS.map((role) => ({
+                            value: role,
+                            label: t(`userManagement.roles.${role}`),
+                          }))}
+                        />
+                      </Table.Td>
+                      <Table.Td>
+                        <Group gap="xs" justify="flex-end" wrap="nowrap">
+                          {u.authProvider === 'local' && !isSelf && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              disabled={resetPassword.isPending}
+                              onClick={() =>
+                                handleResetPassword(u.id, u.displayName)
+                              }
+                              aria-label={t('userManagement.resetPasswordFor', {
+                                name: u.displayName,
+                              })}
+                            >
+                              {t('userManagement.resetPassword')}
+                            </Button>
+                          )}
+                          <Button
+                            variant="outline"
+                            color="red"
+                            size="xs"
+                            disabled={isSelf || deleteUser.isPending}
+                            onClick={() => handleRemove(u.id, u.displayName)}
+                            title={
+                              isSelf
+                                ? t('userManagement.cannotRemoveSelf')
+                                : undefined
+                            }
+                            aria-label={t('userManagement.removeUser', {
+                              name: u.displayName,
+                            })}
+                          >
+                            {t('userManagement.remove')}
+                          </Button>
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
       )}
       {issued && (
         <TemporaryPasswordModal
@@ -186,6 +221,6 @@ export default function UserManagementPage() {
           onClose={() => setIssued(null)}
         />
       )}
-    </div>
+    </Box>
   );
 }
