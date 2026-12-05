@@ -105,7 +105,6 @@ describe('WhiskeyImageField', () => {
   });
 
   it('removes the saved photo after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     let deleted = false;
     server.use(
       http.delete('/api/whiskeys/w1/image', () => {
@@ -118,19 +117,22 @@ describe('WhiskeyImageField', () => {
       screen.getByRole('img', { name: 'Bottle of Lagavulin 16' }),
     ).toHaveAttribute('src', '/api/whiskeys/w1/image?v=t1');
     await userEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+    expect(deleted).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(deleted).toBe(true));
   });
 
   it('does not remove the photo when the user cancels', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     setup({ whiskey: SAVED });
     // No DELETE handler is registered: an unexpected request would fail.
     await userEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
-    expect(window.confirm).toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Remove the bottle photo?');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows an error when removing the photo fails', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     server.use(
       http.delete(
         '/api/whiskeys/w1/image',
@@ -139,6 +141,7 @@ describe('WhiskeyImageField', () => {
     );
     setup({ whiskey: SAVED });
     await userEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Removing the photo failed.',
     );

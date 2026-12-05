@@ -12,7 +12,7 @@ describe('UsernameSetupModal', () => {
     renderWithProviders(
       <UsernameSetupModal defaultName="X" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.clear(input);
     await user.click(screen.getByRole('button', { name: /save/i }));
     expect(await screen.findByText(/empty/i)).toBeInTheDocument();
@@ -23,7 +23,7 @@ describe('UsernameSetupModal', () => {
     renderWithProviders(
       <UsernameSetupModal defaultName="X" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.clear(input);
     await user.type(input, '    ');
     await user.click(screen.getByRole('button', { name: /save/i }));
@@ -35,7 +35,7 @@ describe('UsernameSetupModal', () => {
     renderWithProviders(
       <UsernameSetupModal defaultName="" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     // The input has maxLength=50, which only constrains real typing/paste
     // events; fireEvent.change bypasses that (like a maxLength-less client
     // could) so the length>50 branch in the submit handler is still covered.
@@ -82,7 +82,7 @@ describe('UsernameSetupModal', () => {
     renderWithProviders(
       <UsernameSetupModal defaultName="" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.type(input, '  Ville  ');
     await user.click(screen.getByRole('button', { name: /save/i }));
     await waitFor(() => expect(capturedBody).toEqual({ displayName: 'Ville' }));
@@ -108,7 +108,7 @@ describe('UsernameSetupModal', () => {
     renderWithProviders(
       <UsernameSetupModal defaultName="" onClose={onClose} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.click(input);
     await user.paste('a'.repeat(50));
     await user.click(screen.getByRole('button', { name: /save/i }));

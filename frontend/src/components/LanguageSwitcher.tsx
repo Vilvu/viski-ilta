@@ -1,29 +1,28 @@
 import { useTranslation } from 'react-i18next';
-import styles from './LanguageSwitcher.module.css';
+import { Button, Group } from '@mantine/core';
 
+// White-on-brown toggles: only ever rendered on the header's brown surfaces.
 export function LanguageSwitcher() {
   const { i18n, t } = useTranslation();
 
-  const handleLanguageChange = (lng: string) => {
-    i18n.changeLanguage(lng);
-  };
-
   return (
-    <div className={styles.languageSwitcher}>
-      <button
-        className={`${styles.button} ${i18n.language === 'fi' ? styles.active : ''}`}
-        onClick={() => handleLanguageChange('fi')}
-        title={t('nav.language')}
-      >
-        FI
-      </button>
-      <button
-        className={`${styles.button} ${i18n.language === 'en' ? styles.active : ''}`}
-        onClick={() => handleLanguageChange('en')}
-        title={t('nav.language')}
-      >
-        EN
-      </button>
-    </div>
+    <Group gap={4}>
+      {['fi', 'en'].map((lng) => (
+        <Button
+          key={lng}
+          size="compact-sm"
+          radius="sm"
+          fz="xs"
+          variant="outline"
+          color="white"
+          bg={i18n.language === lng ? 'rgba(255, 255, 255, 0.2)' : undefined}
+          aria-pressed={i18n.language === lng}
+          title={t('nav.language')}
+          onClick={() => i18n.changeLanguage(lng)}
+        >
+          {lng.toUpperCase()}
+        </Button>
+      ))}
+    </Group>
   );
 }

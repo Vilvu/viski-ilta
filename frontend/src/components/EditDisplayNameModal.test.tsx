@@ -12,7 +12,7 @@ describe('EditDisplayNameModal', () => {
     renderWithProviders(
       <EditDisplayNameModal currentName="X" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.clear(input);
     await user.click(screen.getByRole('button', { name: /save/i }));
     expect(await screen.findByText(/empty/i)).toBeInTheDocument();
@@ -23,7 +23,7 @@ describe('EditDisplayNameModal', () => {
     renderWithProviders(
       <EditDisplayNameModal currentName="X" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.clear(input);
     await user.type(input, '   ');
     await user.click(screen.getByRole('button', { name: /save/i }));
@@ -35,7 +35,7 @@ describe('EditDisplayNameModal', () => {
     renderWithProviders(
       <EditDisplayNameModal currentName="X" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     fireEvent.change(input, { target: { value: 'a'.repeat(51) } });
     await user.click(screen.getByRole('button', { name: /save/i }));
     expect(await screen.findByText(/50/)).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe('EditDisplayNameModal', () => {
     renderWithProviders(
       <EditDisplayNameModal currentName="X" onClose={onClose} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.clear(input);
     await user.paste('a'.repeat(50));
     await user.click(screen.getByRole('button', { name: /save/i }));
@@ -89,7 +89,7 @@ describe('EditDisplayNameModal', () => {
     renderWithProviders(
       <EditDisplayNameModal currentName="Old" onClose={vi.fn()} />,
     );
-    const input = screen.getByLabelText(/display name/i);
+    const input = screen.getByRole('textbox', { name: /display name/i });
     await user.clear(input);
     await user.type(input, '  Ville  ');
     await user.click(screen.getByRole('button', { name: /save/i }));

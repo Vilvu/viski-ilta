@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import {
+  Alert,
+  Button,
+  Paper,
+  PasswordInput,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
 import { authApi } from '@/api/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { validateNewPassword } from '@/lib/password';
-import styles from './LoginPage.module.css';
 
 /**
  * Change password for native (username/password) accounts. Users who signed
@@ -20,7 +28,12 @@ export default function ChangePasswordPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (isLoading) return <div>{t('common.loading')}</div>;
+  if (isLoading)
+    return (
+      <Text ta="center" c="dimmed" py="xl">
+        {t('common.loading')}
+      </Text>
+    );
 
   const isNativeAccount = user?.provider === 'local';
   if (!mustChangePassword && !(isAuthenticated && isNativeAccount)) {
@@ -71,78 +84,63 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.card}>
-        <h1>{t('auth.changePasswordTitle')}</h1>
-        <p className={styles.description}>
-          {t(
-            mustChangePassword
-              ? 'auth.changePasswordRequired'
-              : 'auth.changePasswordDescription',
-          )}
-        </p>
+    <Paper withBorder shadow="sm" p="xl" maw={400} mx="auto" my="xl">
+      <Title order={1} fz="1.5rem" c="whisky.7" mb="xs">
+        {t('auth.changePasswordTitle')}
+      </Title>
+      <Text c="dimmed" fz="0.95rem" mb="lg">
+        {t(
+          mustChangePassword
+            ? 'auth.changePasswordRequired'
+            : 'auth.changePasswordDescription',
+        )}
+      </Text>
 
-        <form onSubmit={handleSubmit} noValidate>
-          {/* Lets password managers associate the new password with the account. */}
-          <input
-            type="text"
-            name="username"
-            autoComplete="username"
-            value={user?.name ?? ''}
-            readOnly
-            hidden
+      <form onSubmit={handleSubmit} noValidate>
+        {/* Lets password managers associate the new password with the account. */}
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={user?.name ?? ''}
+          readOnly
+          hidden
+        />
+        <Stack gap="md">
+          <PasswordInput
+            id="currentPassword"
+            label={t(
+              mustChangePassword
+                ? 'auth.temporaryPassword'
+                : 'auth.currentPassword',
+            )}
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            autoComplete="current-password"
+            autoFocus
           />
-          <div className={styles.formGroup}>
-            <label htmlFor="currentPassword">
-              {t(
-                mustChangePassword
-                  ? 'auth.temporaryPassword'
-                  : 'auth.currentPassword',
-              )}
-            </label>
-            <input
-              id="currentPassword"
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              autoComplete="current-password"
-              autoFocus
-            />
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="newPassword">{t('auth.newPassword')}</label>
-            <input
-              id="newPassword"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              autoComplete="new-password"
-            />
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="confirmPassword">
-              {t('auth.confirmNewPassword')}
-            </label>
-            <input
-              id="confirmPassword"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              autoComplete="new-password"
-            />
-          </div>
+          <PasswordInput
+            id="newPassword"
+            label={t('auth.newPassword')}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            autoComplete="new-password"
+          />
+          <PasswordInput
+            id="confirmPassword"
+            label={t('auth.confirmNewPassword')}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+          />
 
-          {error && (
-            <div className={styles.error} role="alert">
-              {error}
-            </div>
-          )}
+          {error && <Alert color="red">{error}</Alert>}
 
-          <button type="submit" className={styles.submit} disabled={submitting}>
+          <Button type="submit" fullWidth disabled={submitting}>
             {submitting ? t('auth.submitting') : t('auth.changePasswordSubmit')}
-          </button>
-        </form>
-      </div>
-    </div>
+          </Button>
+        </Stack>
+      </form>
+    </Paper>
   );
 }

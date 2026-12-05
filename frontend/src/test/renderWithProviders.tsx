@@ -2,7 +2,11 @@ import type { ReactElement, ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MantineProvider } from '@mantine/core';
+import { ModalsProvider } from '@mantine/modals';
+import { Notifications } from '@mantine/notifications';
 import i18n from '../i18n';
+import { theme } from '../theme';
 
 /**
  * A fresh QueryClient per test with retry/caching disabled. The app's real
@@ -37,9 +41,16 @@ export function renderWithProviders(
 
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
-      </QueryClientProvider>
+      // env="test" turns off Mantine transitions and portals, so dialogs and
+      // menus appear and disappear synchronously.
+      <MantineProvider theme={theme} env="test">
+        <ModalsProvider>
+          <Notifications />
+          <QueryClientProvider client={client}>
+            <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+          </QueryClientProvider>
+        </ModalsProvider>
+      </MantineProvider>
     );
   }
 

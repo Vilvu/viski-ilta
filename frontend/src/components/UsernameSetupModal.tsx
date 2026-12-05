@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, Button, Group, Modal, Text, TextInput } from '@mantine/core';
 import { useUpdateDisplayName } from '@/hooks/useUserProfile';
-import styles from './UsernameSetupModal.module.css';
 
 interface UsernameSetupModalProps {
   defaultName: string;
@@ -45,33 +45,40 @@ export default function UsernameSetupModal({
   };
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.modal}>
-        <h2>{t('modals.chooseDisplayName')}</h2>
-        <p>{t('modals.descriptions.choose')}</p>
-        <form onSubmit={handleSubmit}>
-          <div className={styles.formGroup}>
-            <label htmlFor="displayName">{t('modals.displayName')}</label>
-            <input
-              id="displayName"
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder={t('modals.displayNamePlaceholder')}
-              maxLength={50}
-              autoFocus
-            />
-          </div>
-          {error && <div className={styles.error}>{error}</div>}
-          <div className={styles.actions}>
-            <button type="submit" disabled={updateMutation.isPending}>
-              {updateMutation.isPending
-                ? t('common.saving')
-                : t('modals.saveDisplayName')}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    // A display name is required: no close button, Escape or outside click.
+    <Modal
+      opened
+      onClose={() => {}}
+      title={t('modals.chooseDisplayName')}
+      withCloseButton={false}
+      closeOnEscape={false}
+      closeOnClickOutside={false}
+    >
+      <Text c="dimmed" mb="md">
+        {t('modals.descriptions.choose')}
+      </Text>
+      <form onSubmit={handleSubmit}>
+        <TextInput
+          label={t('modals.displayName')}
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+          placeholder={t('modals.displayNamePlaceholder')}
+          maxLength={50}
+          data-autofocus
+        />
+        {error && (
+          <Alert color="red" mt="sm">
+            {error}
+          </Alert>
+        )}
+        <Group justify="flex-end" mt="lg">
+          <Button type="submit" disabled={updateMutation.isPending}>
+            {updateMutation.isPending
+              ? t('common.saving')
+              : t('modals.saveDisplayName')}
+          </Button>
+        </Group>
+      </form>
+    </Modal>
   );
 }

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isAxiosError } from 'axios';
+import { Button, Center, Flex, Group, Image, Input, Text } from '@mantine/core';
 import { whiskeyImageUrl, type RecognitionLanguage } from '@/api/whiskeys';
 import {
   useDeleteWhiskeyImage,
   useRecognizeWhiskey,
 } from '@/hooks/useWhiskeys';
+import { confirmAction } from '@/lib/confirm';
 import { prepareImage } from '@/lib/image';
 import type { RecognizedWhiskey } from '@/types';
-import styles from './WhiskeyImageField.module.css';
 
 interface WhiskeyImageFieldProps {
   /** The saved whiskey when editing; omit when adding a new whiskey. */
@@ -88,14 +89,16 @@ export default function WhiskeyImageField({
     }
   };
 
-  const handleRemoveSaved = async () => {
-    if (!whiskey || !confirm(t('whiskeyForm.confirmRemovePhoto'))) return;
-    setMessage(null);
-    try {
-      await deleteImage.mutateAsync(whiskey.id);
-    } catch {
-      setMessage({ kind: 'error', text: t('whiskeyForm.removeFailed') });
-    }
+  const handleRemoveSaved = () => {
+    if (!whiskey) return;
+    confirmAction(t('whiskeyForm.confirmRemovePhoto'), async () => {
+      setMessage(null);
+      try {
+        await deleteImage.mutateAsync(whiskey.id);
+      } catch {
+        setMessage({ kind: 'error', text: t('whiskeyForm.removeFailed') });
+      }
+    });
   };
 
   const handleRecognize = async () => {
@@ -127,13 +130,29 @@ export default function WhiskeyImageField({
   };
 
   return (
-    <div className={styles.field}>
-      <span className={styles.label}>{t('whiskeyForm.photo')}</span>
-      <div className={styles.body}>
-        <div className={styles.preview}>
+    <Input.Wrapper label={t('whiskeyForm.photo')} labelElement="div">
+      <Flex
+        gap="md"
+        align="flex-start"
+        direction={{ base: 'column', xs: 'row' }}
+      >
+        <Center
+          w={96}
+          h={128}
+          flex="none"
+          bg="whisky.0"
+          bd="1px dashed gray.3"
+          style={{
+            borderRadius: 'var(--mantine-radius-md)',
+            overflow: 'hidden',
+          }}
+        >
           {previewUrl ? (
-            <img
+            <Image
               src={previewUrl}
+              w="100%"
+              h="100%"
+              fit="contain"
               alt={
                 pendingImage
                   ? t('whiskeyForm.pendingPhotoAlt')
@@ -141,76 +160,75 @@ export default function WhiskeyImageField({
               }
             />
           ) : (
-            <span className={styles.placeholder}>🥃</span>
+            <Text fz="2rem" opacity={0.5}>
+              🥃
+            </Text>
           )}
-        </div>
-        <div className={styles.controls}>
+        </Center>
+        <Group gap="xs" align="flex-start" flex={1} miw={0}>
           <input
             ref={inputRef}
             type="file"
             accept="image/*"
             capture="environment"
-            className={styles.fileInput}
+            hidden
             onChange={handleFileChange}
             data-testid="whiskey-photo-input"
           />
-          <button
-            type="button"
-            className={styles.secondaryBtn}
+          <Button
+            variant="outline"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
           >
             {hasAnyPhoto
               ? t('whiskeyForm.changePhoto')
               : t('whiskeyForm.choosePhoto')}
-          </button>
+          </Button>
           {pendingImage && (
-            <button
-              type="button"
-              className={styles.secondaryBtn}
+            <Button
+              variant="outline"
               onClick={() => onPendingImageChange(null)}
               disabled={busy}
             >
               {t('whiskeyForm.clearPhoto')}
-            </button>
+            </Button>
           )}
           {!pendingImage && savedUrl && (
-            <button
-              type="button"
-              className={styles.dangerBtn}
+            <Button
+              variant="outline"
+              color="red"
               onClick={handleRemoveSaved}
               disabled={busy}
             >
               {deleteImage.isPending
                 ? t('whiskeyForm.removingPhoto')
                 : t('whiskeyForm.removePhoto')}
-            </button>
+            </Button>
           )}
           {hasAnyPhoto && (
             <>
-              <button
-                type="button"
-                className={styles.aiBtn}
-                onClick={handleRecognize}
-                disabled={busy}
-              >
+              <Button onClick={handleRecognize} disabled={busy}>
                 {recognize.isPending
                   ? t('whiskeyForm.recognizing')
                   : `✨ ${t('whiskeyForm.recognize')}`}
-              </button>
-              <p className={styles.hint}>{t('whiskeyForm.recognizeHint')}</p>
+              </Button>
+              <Text c="dimmed" fz="0.85rem" w="100%">
+                {t('whiskeyForm.recognizeHint')}
+              </Text>
             </>
           )}
           {message && (
-            <p
-              className={message.kind === 'error' ? styles.error : styles.info}
+            <Text
+              c={message.kind === 'error' ? 'red' : 'whisky.6'}
+              fz="0.85rem"
+              w="100%"
               role={message.kind === 'error' ? 'alert' : 'status'}
             >
               {message.text}
-            </p>
+            </Text>
           )}
-        </div>
-      </div>
-    </div>
+        </Group>
+      </Flex>
+    </Input.Wrapper>
   );
 }

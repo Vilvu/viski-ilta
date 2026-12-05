@@ -1,7 +1,18 @@
 import '@testing-library/jest-dom/vitest';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { notifications } from '@mantine/notifications';
 import { server } from './server';
+
+// jsdom gaps that Mantine components rely on (see Mantine's Vitest guide).
+const { getComputedStyle } = window;
+window.getComputedStyle = (elt) => getComputedStyle(elt);
+window.HTMLElement.prototype.scrollIntoView = () => {};
+window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 // jsdom does not implement matchMedia; Layout.tsx uses it to close the
 // mobile nav menu on viewport resize.
@@ -38,5 +49,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   cleanup();
+  // The notification store is module-global and would leak between tests.
+  notifications.clean();
 });
 afterAll(() => server.close());
