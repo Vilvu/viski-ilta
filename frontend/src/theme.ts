@@ -1,4 +1,11 @@
-import { createTheme, Input, Modal, Title } from '@mantine/core';
+import {
+  Alert,
+  createTheme,
+  Input,
+  InputWrapper,
+  Modal,
+  Title,
+} from '@mantine/core';
 
 const serif = "'Georgia', 'Times New Roman', serif";
 
@@ -77,6 +84,19 @@ export const theme = createTheme({
     Title: Title.extend({ defaultProps: { c: 'whisky.6' } }),
     Input: Input.extend({
       styles: { input: { backgroundColor: 'var(--mantine-color-whisky-0)' } },
+    }),
+    InputWrapper: InputWrapper.extend({
+      styles: {
+        label: {
+          fontWeight: 600,
+          color: 'var(--mantine-color-dimmed)',
+          marginBottom: 4,
+        },
+      },
+    }),
+    // Error text takes the alert's colour instead of Mantine's default black.
+    Alert: Alert.extend({
+      styles: { message: { color: 'var(--alert-color)' } },
     }),
     Modal: Modal.extend({
       defaultProps: { centered: true },

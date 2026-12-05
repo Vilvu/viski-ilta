@@ -170,7 +170,6 @@ export default function Layout() {
                     to="/login"
                     color="gold.5"
                     c="whisky.9"
-                    size="xs"
                   >
                     {t('nav.signIn')}
                   </Button>

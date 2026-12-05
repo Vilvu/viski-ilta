@@ -1,8 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  Alert,
+  Button,
+  Divider,
+  Paper,
+  PasswordInput,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { authApi } from '@/api/auth';
 import { validateNewPassword } from '@/lib/password';
-import styles from './LoginPage.module.css';
 
 type Mode = 'signIn' | 'register';
 
@@ -82,84 +92,69 @@ export default function LoginPage() {
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.card}>
-        <h1>{t(isRegister ? 'auth.registerTitle' : 'auth.signInTitle')}</h1>
-        <p className={styles.description}>
-          {t(
-            isRegister ? 'auth.registerDescription' : 'auth.signInDescription',
-          )}
-        </p>
+    <Paper withBorder shadow="sm" p="xl" maw={400} mx="auto" my="xl">
+      <Title order={1} fz="1.5rem" c="whisky.7" mb="xs">
+        {t(isRegister ? 'auth.registerTitle' : 'auth.signInTitle')}
+      </Title>
+      <Text c="dimmed" fz="0.95rem" mb="lg">
+        {t(isRegister ? 'auth.registerDescription' : 'auth.signInDescription')}
+      </Text>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className={styles.formGroup}>
-            <label htmlFor="username">{t('auth.username')}</label>
-            <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              maxLength={32}
-              autoFocus
-            />
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="password">{t('auth.password')}</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={isRegister ? 'new-password' : 'current-password'}
-            />
-          </div>
+      <form onSubmit={handleSubmit} noValidate>
+        <Stack gap="md">
+          <TextInput
+            id="username"
+            label={t('auth.username')}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={32}
+            autoFocus
+          />
+          <PasswordInput
+            id="password"
+            label={t('auth.password')}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+          />
           {isRegister && (
-            <div className={styles.formGroup}>
-              <label htmlFor="confirmPassword">
-                {t('auth.confirmPassword')}
-              </label>
-              <input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-              />
-            </div>
+            <PasswordInput
+              id="confirmPassword"
+              label={t('auth.confirmPassword')}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              autoComplete="new-password"
+            />
           )}
 
-          {error && (
-            <div className={styles.error} role="alert">
-              {error}
-            </div>
-          )}
+          {error && <Alert color="red">{error}</Alert>}
 
-          <button type="submit" className={styles.submit} disabled={submitting}>
+          <Button type="submit" fullWidth disabled={submitting}>
             {submitting
               ? t('auth.submitting')
               : t(isRegister ? 'auth.registerSubmit' : 'auth.signInSubmit')}
-          </button>
-        </form>
+          </Button>
+        </Stack>
+      </form>
 
-        <button
-          type="button"
-          className={styles.switchMode}
-          onClick={switchMode}
-        >
-          {t(isRegister ? 'auth.switchToSignIn' : 'auth.switchToRegister')}
-        </button>
+      <Button
+        variant="transparent"
+        fullWidth
+        mt="sm"
+        td="underline"
+        onClick={switchMode}
+      >
+        {t(isRegister ? 'auth.switchToSignIn' : 'auth.switchToRegister')}
+      </Button>
 
-        <div className={styles.divider}>
-          <span>{t('auth.or')}</span>
-        </div>
+      <Divider label={t('auth.or')} my="md" />
 
-        <a href="/.auth/login/aad" className={styles.microsoft}>
-          {t('auth.microsoft')}
-        </a>
-      </div>
-    </div>
+      <Button component="a" href="/.auth/login/aad" variant="default" fullWidth>
+        {t('auth.microsoft')}
+      </Button>
+    </Paper>
   );
 }

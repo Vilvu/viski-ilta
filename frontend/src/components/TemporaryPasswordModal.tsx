@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import styles from './EditDisplayNameModal.module.css';
-import own from './TemporaryPasswordModal.module.css';
+import { Button, Code, Group, Modal, Text } from '@mantine/core';
 
 interface TemporaryPasswordModalProps {
   userName: string;
@@ -36,38 +35,42 @@ export default function TemporaryPasswordModal({
   const expires = new Date(expiresAt).toLocaleString(i18n.language);
 
   return (
-    <div className={styles.overlay}>
-      <div
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="temp-password-title"
-      >
-        <h2 id="temp-password-title">
-          {t('userManagement.tempPassword.title')}
-        </h2>
-        <p>
-          {t('userManagement.tempPassword.description', { name: userName })}
-        </p>
-        <div className={own.passwordRow}>
-          <code className={own.password} data-testid="temporary-password">
-            {temporaryPassword}
-          </code>
-          <button type="button" className={own.copyBtn} onClick={handleCopy}>
-            {copied
-              ? t('userManagement.tempPassword.copied')
-              : t('userManagement.tempPassword.copy')}
-          </button>
-        </div>
-        <p className={own.note}>
-          {t('userManagement.tempPassword.expires', { expires })}
-        </p>
-        <div className={styles.actions}>
-          <button type="button" onClick={onClose} autoFocus>
-            {t('userManagement.tempPassword.done')}
-          </button>
-        </div>
-      </div>
-    </div>
+    // Shown only once, so it closes on Done alone: not Escape or a stray click.
+    <Modal
+      opened
+      onClose={onClose}
+      title={t('userManagement.tempPassword.title')}
+      withCloseButton={false}
+      closeOnEscape={false}
+      closeOnClickOutside={false}
+    >
+      <Text mb="md">
+        {t('userManagement.tempPassword.description', { name: userName })}
+      </Text>
+      <Group gap="xs" mb="md" wrap="nowrap">
+        <Code
+          data-testid="temporary-password"
+          flex={1}
+          p="sm"
+          fz="1.1rem"
+          style={{ userSelect: 'all', overflowWrap: 'anywhere' }}
+        >
+          {temporaryPassword}
+        </Code>
+        <Button variant="outline" onClick={handleCopy}>
+          {copied
+            ? t('userManagement.tempPassword.copied')
+            : t('userManagement.tempPassword.copy')}
+        </Button>
+      </Group>
+      <Text c="dimmed" fz="sm" mb="lg">
+        {t('userManagement.tempPassword.expires', { expires })}
+      </Text>
+      <Group justify="flex-end">
+        <Button onClick={onClose} data-autofocus>
+          {t('userManagement.tempPassword.done')}
+        </Button>
+      </Group>
+    </Modal>
   );
 }
