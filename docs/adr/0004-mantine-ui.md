@@ -37,7 +37,7 @@ Mantine 8 is the target. Moving to Mantine 9 later is expected to be mostly mech
 - Headings use the Georgia stack, body text the system stack, default radius is 8px and the two shadows are
   the previous `--shadow` / `--shadow-lg`.
 
-Any CSS Module that remains must reference `--mantine-*` variables, not its own colour values.
+The one remaining CSS Module (`hoverCard.module.css`, a hover shadow) and any future one must reference `--mantine-*` variables, not its own colour values.
 
 ### Native `confirm()` / `alert()` are replaced
 

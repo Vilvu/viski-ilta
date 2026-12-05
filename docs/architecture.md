@@ -94,7 +94,7 @@ sequenceDiagram
 | **Framework** | React 18+ |
 | **Language** | TypeScript — strict mode |
 | **Build Tool** | Vite — fast dev server and optimized builds |
-| **Styling** | CSS Modules or Tailwind CSS — decision deferred to implementation |
+| **Styling** | Mantine 8 component library, themed in `frontend/src/theme.ts` (see ADR 0004) |
 | **State Management** | React Query / TanStack Query for server state; React Context for auth state |
 | **Routing** | React Router v6 |
 
@@ -182,7 +182,7 @@ provider-agnostic.
 166: │  ├── Vite                                    │
 167: │  ├── React Router v6                         │
 168: │  ├── TanStack Query                          │
-169: │  └── CSS Modules or Tailwind CSS             │
+169: │  └── Mantine (UI components + theme)             │
 170: ├──────────────────────────────────────────────┤
 171: │  Backend                                     │
 172: │  ├── Azure Functions v4                      │

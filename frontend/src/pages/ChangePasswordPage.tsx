@@ -28,7 +28,12 @@ export default function ChangePasswordPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (isLoading) return <div>{t('common.loading')}</div>;
+  if (isLoading)
+    return (
+      <Text ta="center" c="dimmed" py="xl">
+        {t('common.loading')}
+      </Text>
+    );
 
   const isNativeAccount = user?.provider === 'local';
   if (!mustChangePassword && !(isAuthenticated && isNativeAccount)) {

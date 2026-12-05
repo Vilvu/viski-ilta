@@ -142,7 +142,11 @@ Prettier (`.prettierrc`: single quotes, trailing commas, 80 cols) is enforced th
   mutations' `onSuccess`. A failed negotiate is swallowed, and the app falls back to normal fetching.
 - i18n via i18next, `fallbackLng: 'fi'`, language stored in `localStorage['lang']`. `i18n/locales.test.ts`
   enforces full key parity between `en.json` and `fi.json` and no empty strings, so every new string needs
-  both files. CSS Modules for styling.
+  both files.
+- UI is Mantine 8 (`@mantine/core`, `modals`, `notifications`; see `docs/adr/0004-mantine-ui.md`). The palette
+  lives in `src/theme.ts`; style with Mantine props, not new CSS. Ask for confirmation with `confirmAction` from
+  `lib/confirm.ts` and report errors with `notifications.show`, never `window.confirm`/`alert`. Mantine 9 needs
+  React 19, so stay on 8 while the app is on React 18.
 
 ## Testing conventions
 
@@ -170,12 +174,14 @@ Prettier (`.prettierrc`: single quotes, trailing commas, 80 cols) is enforced th
   mocked and has no direct coverage.
 
 ### Frontend (colocated `*.test.ts(x)`)
-- `src/test/setup.ts`: jest-dom matchers, `matchMedia` and `Blob.prototype.stream` polyfills, MSW server with
+- `src/test/setup.ts`: jest-dom matchers, `matchMedia`, `Blob.prototype.stream` and Mantine's jsdom shims, MSW server with
   `onUnhandledRequest: 'error'` (an unstubbed request fails the test), RTL `cleanup`.
 - `src/test/handlers.ts` holds anonymous/empty defaults (including `POST /api/negotiate` → 503, so real-time
   is off in tests); override per test with `server.use(...)`.
 - `src/test/renderWithProviders.tsx` wraps in `MemoryRouter` + a fresh `QueryClient` (`retry: false`,
   `gcTime: 0`) and accepts `{ route, language }`.
+  It also mounts the Mantine providers with `env="test"` (no transitions or portals), so dialogs open and close
+  synchronously. Confirm dialogs are driven by clicking their `Confirm` / `Cancel` buttons.
 - Coverage deliberately excludes `App.tsx` and the presentational pages (`EventsPage`, `EventDetailPage`,
   `CatalogWhiskeyDetailPage`, `RankingPage`, `NotFoundPage`); see `docs/adr/0001-unit-test-coverage.md`.
 
@@ -204,5 +210,5 @@ Status/Context/Decisions); do not commit one-time scripts; enforce validation an
 - `docs/INDEX.md` — index of all docs
 - `docs/architecture.md` — system architecture, data flow, Azure resources
 - `docs/deployment.md` — Azure setup, CI/CD, admin bootstrap, troubleshooting
-- `docs/adr/` — 0001 test strategy, 0002 bottle photos + AI recognition, 0003 native auth
+- `docs/adr/` — 0001 test strategy, 0002 bottle photos + AI recognition, 0003 native auth, 0004 Mantine UI
 - `infra/README.md` — Bicep deploy steps and required GitHub secrets/environments
