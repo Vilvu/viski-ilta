@@ -64,7 +64,10 @@
     "remove": "Poista",
     "previous": "Edellinen",
     "next": "Seuraava",
-    "notFound": "Ei löytynyt"
+    "notFound": "Ei löytynyt",
+    "confirm": "Vahvista",
+    "confirmTitle": "Vahvista toiminto",
+    "error": "Jokin meni vikaan"
   },
   "events": {
     "title": "Tapahtumat",

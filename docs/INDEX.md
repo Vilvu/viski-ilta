@@ -11,6 +11,7 @@ Navigation hub for the WhiskyApp project documentation and planning artifacts.
 | [adr/0001-unit-test-coverage.md](adr/0001-unit-test-coverage.md) | ADR — Unit test coverage strategy (Vitest, Cosmos test fake, MSW, thresholds) |
 | [adr/0002-bottle-photos-and-ai-recognition.md](adr/0002-bottle-photos-and-ai-recognition.md) | ADR — Bottle photos in Blob Storage and AI bottle recognition with Claude |
 | [adr/0003-native-auth.md](adr/0003-native-auth.md) | ADR — Native username/password sign-in (session cookie, credentials container, lockout) |
+| [adr/0004-mantine-ui.md](adr/0004-mantine-ui.md) | ADR — Mantine as the frontend UI layer (theme, popups, what was left out) |
 
 ## Project Summary
 

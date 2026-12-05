@@ -64,7 +64,10 @@
     "remove": "Remove",
     "previous": "Previous",
     "next": "Next",
-    "notFound": "Not found"
+    "notFound": "Not found",
+    "confirm": "Confirm",
+    "confirmTitle": "Please confirm",
+    "error": "Something went wrong"
   },
   "events": {
     "title": "Events",
