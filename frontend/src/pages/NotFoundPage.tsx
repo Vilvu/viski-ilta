@@ -1,20 +1,22 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import styles from './NotFoundPage.module.css';
+import { Button, Stack, Text, Title } from '@mantine/core';
 
 export default function NotFoundPage() {
   const { t } = useTranslation();
 
   return (
-    <div className={styles.page}>
-      <div className={styles.content}>
-        <div className={styles.emoji}>🥃</div>
-        <h1>{t('notFound.heading')}</h1>
-        <p>{t('notFound.evaporated')}</p>
-        <Link to="/" className={styles.homeLink}>
-          {t('notFound.backToEvents')}
-        </Link>
-      </div>
-    </div>
+    <Stack align="center" justify="center" ta="center" mih="50vh" gap="xs">
+      <Text fz="4rem" lh={1.2}>
+        🥃
+      </Text>
+      <Title order={1}>{t('notFound.heading')}</Title>
+      <Text c="dimmed" mb="md">
+        {t('notFound.evaporated')}
+      </Text>
+      <Button component={Link} to="/">
+        {t('notFound.backToEvents')}
+      </Button>
+    </Stack>
   );
 }

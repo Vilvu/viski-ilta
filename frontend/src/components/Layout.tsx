@@ -1,6 +1,19 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, Link, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import {
+  ActionIcon,
+  Anchor,
+  Box,
+  Burger,
+  Button,
+  Container,
+  Flex,
+  Group,
+  Menu,
+  Paper,
+  Text,
+} from '@mantine/core';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { useRealtime } from '@/hooks/useRealtime';
@@ -8,7 +21,16 @@ import UsernameSetupModal from './UsernameSetupModal';
 import EditDisplayNameModal from './EditDisplayNameModal';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { authApi } from '@/api/auth';
-import styles from './Layout.module.css';
+
+// The mobile menu keeps the header's dark-brown surface.
+const menuStyles = {
+  dropdown: {
+    backgroundColor: 'var(--mantine-color-whisky-7)',
+    borderColor: 'var(--mantine-color-whisky-7)',
+  },
+  item: { color: 'white', '--menu-item-hover': 'rgba(255, 255, 255, 0.12)' },
+  divider: { borderColor: 'rgba(255, 255, 255, 0.25)' },
+};
 
 export default function Layout() {
   const { t } = useTranslation();
@@ -26,25 +48,15 @@ export default function Layout() {
 
   useRealtime(isAuthenticated);
 
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKeydown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeMenu();
-    };
-    window.addEventListener('keydown', onKeydown);
-    return () => window.removeEventListener('keydown', onKeydown);
-  }, [menuOpen, closeMenu]);
-
+  // The burger disappears at the desktop breakpoint; close its menu with it.
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px)');
     const handler = () => {
-      if (mq.matches) closeMenu();
+      if (mq.matches) setMenuOpen(false);
     };
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
-  }, [closeMenu]);
+  }, []);
 
   const displayName = profile?.displayName ?? user?.name ?? '';
   const isNativeAccount = user?.provider === 'local';
@@ -53,7 +65,6 @@ export default function Layout() {
   // an app cookie that only the API can clear.
   const handleNativeSignOut = async (e: React.MouseEvent) => {
     e.preventDefault();
-    closeMenu();
     try {
       await authApi.logout();
     } finally {
@@ -66,157 +77,199 @@ export default function Layout() {
     return <Navigate to="/change-password" replace />;
   }
 
+  const signOut = (
+    <Anchor
+      href="/.auth/logout"
+      c="white"
+      fz="0.95rem"
+      onClick={isNativeAccount ? handleNativeSignOut : undefined}
+    >
+      {t('nav.signOut')}
+    </Anchor>
+  );
+  // Half signed in with a temporary password: allow backing out.
+  const backOut = (
+    <Anchor href="/" c="white" fz="0.95rem" onClick={handleNativeSignOut}>
+      {t('nav.signOut')}
+    </Anchor>
+  );
+
   return (
-    <div className={styles.layout}>
-      <header className={styles.header}>
-        <div className={styles.headerContent}>
-          <Link to="/" className={styles.logo}>
-            🥃<span className={styles.logoText}>{t('app.name')}</span>
-          </Link>
-          <nav className={styles.nav}>
-            <Link to="/">{t('nav.events')}</Link>
-            <Link to="/ranking">{t('nav.ranking')}</Link>
-            {!isLoading && isAdmin && (
-              <Link to="/admin/users">{t('nav.userManagement')}</Link>
-            )}
-            {!isLoading &&
-              (isAuthenticated ? (
-                <div className={styles.userMenu}>
-                  {!isLoading && isAuthenticated && (
-                    <span className={styles.userName}>{displayName}</span>
-                  )}
-                  <button
-                    type="button"
-                    className={styles.editBtn}
-                    onClick={() => setShowEditModal(true)}
-                    title={t('nav.editDisplayNameTitle')}
-                  >
-                    ✏️
-                  </button>
-                  {isNativeAccount && (
-                    <Link
-                      to="/change-password"
-                      className={styles.editBtn}
-                      title={t('nav.changePassword')}
-                      aria-label={t('nav.changePassword')}
-                    >
-                      🔑
-                    </Link>
-                  )}
-                  <a
-                    href="/.auth/logout"
-                    onClick={isNativeAccount ? handleNativeSignOut : undefined}
-                  >
-                    {t('nav.signOut')}
-                  </a>
-                </div>
-              ) : mustChangePassword ? (
-                // Half signed in with a temporary password: allow backing out.
-                <a href="/" onClick={handleNativeSignOut}>
-                  {t('nav.signOut')}
-                </a>
-              ) : (
-                <>
-                  {!isLoading && isAuthenticated && (
-                    <span className={styles.userName}>{displayName}</span>
-                  )}
-                  <Link to="/login" className={styles.signInBtn}>
-                    {t('nav.signIn')}
-                  </Link>
-                </>
-              ))}
-            <LanguageSwitcher />
-          </nav>
-          <div className={styles.mobileHeaderRight}>
-            {isAuthenticated && !isLoading && (
-              <span className={styles.mobileUsername}>{displayName}</span>
-            )}
-            <button
-              className={styles.hamburger}
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label={t('nav.openMenu')}
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
+    <Flex direction="column" mih="100vh">
+      <Paper
+        component="header"
+        bg="whisky.6"
+        radius={0}
+        shadow="sm"
+        pos="sticky"
+        top={0}
+        style={{ zIndex: 100 }}
+      >
+        <Container size={1200} h={64}>
+          <Group h="100%" justify="space-between" wrap="nowrap">
+            <Anchor
+              component={Link}
+              to="/"
+              c="white"
+              ff="heading"
+              fz="1.5rem"
+              fw={700}
+              underline="never"
             >
-              ☰
-            </button>
-          </div>
-        </div>
-        {menuOpen && (
-          <>
-            <div className={styles.backdrop} onClick={closeMenu} />
-            <div className={styles.popout} role="menu">
-              <a href="/" onClick={closeMenu} role="menuitem">
+              🥃{t('app.name')}
+            </Anchor>
+            <Group component="nav" gap="lg" visibleFrom="sm">
+              <Anchor component={Link} to="/" c="white" fz="0.95rem">
                 {t('nav.events')}
-              </a>
-              <a href="/ranking" onClick={closeMenu} role="menuitem">
+              </Anchor>
+              <Anchor component={Link} to="/ranking" c="white" fz="0.95rem">
                 {t('nav.ranking')}
-              </a>
+              </Anchor>
               {!isLoading && isAdmin && (
-                <a href="/admin/users" onClick={closeMenu} role="menuitem">
+                <Anchor
+                  component={Link}
+                  to="/admin/users"
+                  c="white"
+                  fz="0.95rem"
+                >
                   {t('nav.userManagement')}
-                </a>
+                </Anchor>
               )}
-              <LanguageSwitcher />
               {!isLoading &&
                 (isAuthenticated ? (
-                  <>
-                    <hr className={styles.popoutDivider} />
-                    <button
-                      type="button"
-                      className={styles.editBtn}
-                      onClick={() => {
-                        setShowEditModal(true);
-                        closeMenu();
-                      }}
+                  <Group gap="xs">
+                    <Text c="white" fz="0.9rem" opacity={0.9} mr="xs">
+                      {displayName}
+                    </Text>
+                    <ActionIcon
+                      variant="transparent"
+                      onClick={() => setShowEditModal(true)}
                       title={t('nav.editDisplayNameTitle')}
-                      role="menuitem"
+                      aria-label={t('nav.editDisplayNameTitle')}
                     >
-                      {t('nav.editName')}
-                    </button>
+                      ✏️
+                    </ActionIcon>
                     {isNativeAccount && (
-                      <Link
+                      <ActionIcon
+                        component={Link}
                         to="/change-password"
-                        onClick={closeMenu}
-                        role="menuitem"
+                        variant="transparent"
+                        title={t('nav.changePassword')}
+                        aria-label={t('nav.changePassword')}
                       >
-                        {t('nav.changePassword')}
-                      </Link>
+                        🔑
+                      </ActionIcon>
                     )}
-                    <a
-                      href="/.auth/logout"
-                      onClick={
-                        isNativeAccount ? handleNativeSignOut : closeMenu
-                      }
-                      role="menuitem"
-                    >
-                      {t('nav.signOut')}
-                    </a>
-                  </>
+                    {signOut}
+                  </Group>
                 ) : mustChangePassword ? (
-                  <a href="/" onClick={handleNativeSignOut} role="menuitem">
-                    {t('nav.signOut')}
-                  </a>
+                  backOut
                 ) : (
-                  <Link
+                  <Button
+                    component={Link}
                     to="/login"
-                    className={styles.signInBtn}
-                    onClick={closeMenu}
-                    role="menuitem"
+                    color="gold.5"
+                    c="whisky.9"
+                    size="xs"
                   >
                     {t('nav.signIn')}
-                  </Link>
+                  </Button>
                 ))}
-            </div>
-          </>
-        )}
-      </header>
-      <main className={styles.main}>
+              <LanguageSwitcher />
+            </Group>
+            <Group gap="xs" wrap="nowrap" hiddenFrom="sm">
+              {isAuthenticated && !isLoading && (
+                <Text c="white" fz="0.9rem" opacity={0.9} maw={160} truncate>
+                  {displayName}
+                </Text>
+              )}
+              <Menu
+                opened={menuOpen}
+                onChange={setMenuOpen}
+                position="bottom-end"
+                shadow="md"
+                styles={menuStyles}
+              >
+                <Menu.Target>
+                  <Burger
+                    opened={menuOpen}
+                    color="white"
+                    size="sm"
+                    aria-label={t('nav.openMenu')}
+                  />
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item component={Link} to="/">
+                    {t('nav.events')}
+                  </Menu.Item>
+                  <Menu.Item component={Link} to="/ranking">
+                    {t('nav.ranking')}
+                  </Menu.Item>
+                  {!isLoading && isAdmin && (
+                    <Menu.Item component={Link} to="/admin/users">
+                      {t('nav.userManagement')}
+                    </Menu.Item>
+                  )}
+                  <Box px="sm" py={6}>
+                    <LanguageSwitcher />
+                  </Box>
+                  {!isLoading &&
+                    (isAuthenticated ? (
+                      <>
+                        <Menu.Divider />
+                        <Menu.Item
+                          onClick={() => setShowEditModal(true)}
+                          title={t('nav.editDisplayNameTitle')}
+                        >
+                          {t('nav.editName')}
+                        </Menu.Item>
+                        {isNativeAccount && (
+                          <Menu.Item component={Link} to="/change-password">
+                            {t('nav.changePassword')}
+                          </Menu.Item>
+                        )}
+                        <Menu.Item
+                          component="a"
+                          href="/.auth/logout"
+                          onClick={
+                            isNativeAccount ? handleNativeSignOut : undefined
+                          }
+                        >
+                          {t('nav.signOut')}
+                        </Menu.Item>
+                      </>
+                    ) : mustChangePassword ? (
+                      <Menu.Item
+                        component="a"
+                        href="/"
+                        onClick={handleNativeSignOut}
+                      >
+                        {t('nav.signOut')}
+                      </Menu.Item>
+                    ) : (
+                      <Menu.Item component={Link} to="/login">
+                        {t('nav.signIn')}
+                      </Menu.Item>
+                    ))}
+                </Menu.Dropdown>
+              </Menu>
+            </Group>
+          </Group>
+        </Container>
+      </Paper>
+      <Container component="main" size={1200} w="100%" py="xl" flex={1}>
         <Outlet />
-      </main>
-      <footer className={styles.footer}>
-        <p>© 2026 {t('app.name')}</p>
-      </footer>
+      </Container>
+      <Box
+        component="footer"
+        bg="whisky.7"
+        c="rgba(255, 255, 255, 0.7)"
+        ta="center"
+        p="md"
+        fz="0.85rem"
+      >
+        © 2026 {t('app.name')}
+      </Box>
       {isAuthenticated &&
         !isLoading &&
         !profileLoading &&
@@ -233,6 +286,6 @@ export default function Layout() {
           onClose={() => setShowEditModal(false)}
         />
       )}
-    </div>
+    </Flex>
   );
 }
