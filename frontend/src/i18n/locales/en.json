@@ -133,6 +133,7 @@
     "deleteWhiskey": "Delete Whiskey",
     "yourRating": "Your Rating",
     "scoreLabel": "Score (0–10)",
+    "decimalLabel": "Decimal (optional)",
     "notesLabel": "Notes (optional)",
     "tastingNotesPlaceholder": "Tasting notes, impressions...",
     "submitRating": "Submit rating",

@@ -20,7 +20,13 @@ export default function RatingsList({ ratings }: { ratings?: Rating[] }) {
           {ratings?.map((rating) => (
             <Paper key={rating.id} bg="whisky.0" shadow="none" p="sm">
               <Group align="flex-start" wrap="nowrap">
-                <Text fz="1.5rem" fw={700} c="whisky.6" miw="2rem" ta="center">
+                <Text
+                  fz="1.5rem"
+                  fw={700}
+                  c="whisky.6"
+                  miw="2.5rem"
+                  ta="center"
+                >
                   {rating.score}
                 </Text>
                 <Box flex={1}>

@@ -203,4 +203,47 @@ describe('WhiskeyDetailPage score selector', () => {
     const sevenButton = screen.getByRole('button', { name: '7' });
     expect(sevenButton).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('submits the decimal set with the slider', async () => {
+    mockTaster();
+    let capturedBody: unknown;
+    server.use(
+      http.put('/api/events/e1/whiskeys/w1/ratings/me', async ({ request }) => {
+        capturedBody = await request.json();
+        return HttpResponse.json({ data: {} });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: '8' }));
+    screen.getByRole('slider', { name: /decimal/i }).focus();
+    await user.keyboard('{ArrowRight>3/}');
+
+    expect(screen.getByText('8.3/10')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '8' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: /submit rating/i }));
+    await waitFor(() => expect(capturedBody).toMatchObject({ score: 8.3 }));
+  });
+
+  it('keeps the decimal within the whole number, and out of 10', async () => {
+    mockTaster({ score: 7.4 });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /^edit$/i }));
+    const slider = screen.getByRole('slider', { name: /decimal/i });
+    expect(slider).toHaveAttribute('aria-valuenow', '7.4');
+
+    slider.focus();
+    await user.keyboard('{End}{ArrowRight}');
+    expect(screen.getByText('7.9/10')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '10' }));
+    slider.focus();
+    await user.keyboard('{ArrowRight}{End}');
+    expect(screen.getByText('10/10')).toBeInTheDocument();
+  });
 });

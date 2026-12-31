@@ -133,6 +133,7 @@
     "deleteWhiskey": "Poista viski",
     "yourRating": "Oma arvostelu",
     "scoreLabel": "Pisteet (0–10)",
+    "decimalLabel": "Desimaali (valinnainen)",
     "notesLabel": "Huomautukset (valinnainen)",
     "tastingNotesPlaceholder": "Makumuistiinpanot, vaikutelmat...",
     "submitRating": "Lähetä arvostelu",

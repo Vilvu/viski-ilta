@@ -78,11 +78,14 @@ export async function upsertMyRating(
       typeof body.score !== 'number' ||
       !Number.isFinite(body.score) ||
       body.score < 0 ||
-      body.score > 10
+      body.score > 10 ||
+      Number(body.score.toFixed(1)) !== body.score
     ) {
       return {
         status: 400,
-        body: JSON.stringify({ error: 'score must be between 0 and 10' }),
+        body: JSON.stringify({
+          error: 'score must be between 0 and 10 in steps of 0.1',
+        }),
       };
     }
 

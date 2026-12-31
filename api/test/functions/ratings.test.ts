@@ -102,6 +102,22 @@ describe('upsertMyRating validation', () => {
     expect(readJson(res).status).toBe(200);
   });
 
+  it('accepts one decimal and rejects finer steps', async () => {
+    const rate = async (score: number) =>
+      readJson(
+        await upsertMyRating(
+          makeRequest({
+            params: { eventId: EVENT_ID, whiskeyId: WHISKEY_ID },
+            principal: taster,
+            body: { score },
+          }),
+          makeContext(),
+        ),
+      ).status;
+    expect(await rate(8.3)).toBe(200);
+    expect(await rate(8.25)).toBe(400);
+  });
+
   it('rejects -1', async () => {
     const res = await upsertMyRating(
       makeRequest({
