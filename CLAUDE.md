@@ -106,7 +106,7 @@ Prettier (`.prettierrc`: single quotes, trailing commas, 80 cols) is enforced th
 | `events` | `/id` | `whiskeyCount` maintained on link add/remove |
 | `whiskeys` | `/id` | Global catalog; `imageBlobName`/`imageContentType`/`imageUpdatedAt` for photos |
 | `eventWhiskeys` | `/eventId` | Link doc with event-scoped aggregates |
-| `ratings` | `/eventId` | One per (event, whiskey, user); `score` 0-10 |
+| `ratings` | `/eventId` | One per (event, whiskey, user); `score` 0-10 in 0.1 steps |
 | `users` | `/id` | Profile + app role + `usernameConfirmed` + `authProvider` |
 | `credentials` | `/id` = lowercased username | bcrypt hash, lockout state, `sessionVersion`, `userId` |
 

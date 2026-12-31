@@ -7,6 +7,7 @@ import {
   Group,
   Input,
   Paper,
+  Slider,
   Stack,
   Text,
   Textarea,
@@ -66,6 +67,7 @@ export default function WhiskeyDetailPage() {
     description: '',
   });
 
+  const wholeScore = score === null ? null : Math.floor(score);
   const myRating = ratings?.find((r) => r.userId === user?.id);
 
   const canEditWhiskey = (): boolean => {
@@ -295,7 +297,8 @@ export default function WhiskeyDetailPage() {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    setScore(myRating.score);
+                    // Imported scores may be finer than the 0.1 the API accepts.
+                    setScore(Math.round(myRating.score * 10) / 10);
                     setNotes(myRating.notes ?? '');
                     setEditMode(true);
                   }}
@@ -322,8 +325,8 @@ export default function WhiskeyDetailPage() {
                     {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                       <Button
                         key={n}
-                        variant={score === n ? 'filled' : 'default'}
-                        aria-pressed={score === n}
+                        variant={wholeScore === n ? 'filled' : 'default'}
+                        aria-pressed={wholeScore === n}
                         w={40}
                         h={40}
                         p={0}
@@ -333,6 +336,27 @@ export default function WhiskeyDetailPage() {
                         {n}
                       </Button>
                     ))}
+                  </Group>
+                </Input.Wrapper>
+                <Input.Wrapper
+                  label={t('whiskeyDetail.decimalLabel')}
+                  labelElement="div"
+                >
+                  <Group maw={500}>
+                    <Slider
+                      flex={1}
+                      thumbLabel={t('whiskeyDetail.decimalLabel')}
+                      label={null}
+                      min={wholeScore ?? 0}
+                      max={(wholeScore ?? 0) + 0.9}
+                      step={0.1}
+                      value={score ?? 0}
+                      onChange={setScore}
+                      disabled={score === null || score === 10}
+                    />
+                    <Text fz="1.5rem" fw={700} c="whisky.6" miw={80} ta="right">
+                      {score ?? '—'}/10
+                    </Text>
                   </Group>
                 </Input.Wrapper>
                 <Textarea
